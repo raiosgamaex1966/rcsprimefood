@@ -1,6 +1,7 @@
 import type {
   AdminTenant,
   AiAgentConfig,
+  Attendant,
   Client,
   DashboardKpis,
   DemoOverride,
@@ -53,6 +54,7 @@ interface DemoState {
   products: Product[];
   clients: Client[];
   orders: Order[];
+  attendants: Attendant[];
   evolution: EvolutionConfig;
   messages: MessageLog[];
   aiConfig: AiAgentConfig;
@@ -62,11 +64,30 @@ interface DemoState {
 
 function cloneDemoState(): DemoState {
   const activeNiche = resolveInitialNicheId();
+  const ws = buildDemoWorkspaceForNiche(activeNiche);
   return structuredClone({
-    workspace: buildDemoWorkspaceForNiche(activeNiche),
+    workspace: ws,
     products: buildDemoProductsForNiche(activeNiche),
     clients: DEMO_CLIENTS,
     orders: DEMO_ORDERS,
+    attendants: [
+      {
+        id: 'att-demo-1',
+        tenant_id: ws.id,
+        name: 'João (Garçom)',
+        pin: '1234',
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: 'att-demo-2',
+        tenant_id: ws.id,
+        name: 'Maria (Atendente)',
+        pin: '5678',
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+    ],
     evolution: DEMO_EVOLUTION_CONFIG,
     messages: DEMO_MESSAGES,
     aiConfig: DEMO_AI_CONFIG,
@@ -604,6 +625,57 @@ export function createApiClient(isDemo: boolean) {
       });
     },
 
+    // ── Attendants (Garçons / Atendentes) ────────────────────────────────────
+    async getAttendants(): Promise<Attendant[]> {
+      if (isDemo) return [...demoState.attendants];
+      return callEdgeFunction('bv-crm', { method: 'GET', query: { resource: 'attendants' } });
+    },
+
+    async createAttendant(payload: { name: string; pin: string }): Promise<Attendant> {
+      if (isDemo) {
+        const att: Attendant = {
+          id: `att-${Date.now()}`,
+          tenant_id: demoState.workspace.id,
+          name: payload.name.trim(),
+          pin: payload.pin.replace(/\D/g, '').slice(0, 6),
+          is_active: true,
+          created_at: new Date().toISOString(),
+        };
+        demoState.attendants = [...demoState.attendants, att];
+        return att;
+      }
+      return callEdgeFunction('bv-crm', {
+        method: 'POST',
+        query: { resource: 'attendants' },
+        body: payload,
+      });
+    },
+
+    async updateAttendant(id: string, payload: Partial<Attendant>): Promise<Attendant> {
+      if (isDemo) {
+        demoState.attendants = demoState.attendants.map((a) =>
+          a.id === id ? { ...a, ...payload } : a,
+        );
+        return demoState.attendants.find((a) => a.id === id)!;
+      }
+      return callEdgeFunction('bv-crm', {
+        method: 'PATCH',
+        query: { resource: 'attendants', id },
+        body: payload,
+      });
+    },
+
+    async deleteAttendant(id: string): Promise<void> {
+      if (isDemo) {
+        demoState.attendants = demoState.attendants.filter((a) => a.id !== id);
+        return;
+      }
+      await callEdgeFunction('bv-crm', {
+        method: 'DELETE',
+        query: { resource: 'attendants', id },
+      });
+    },
+
     // ── Evolution API Config & Read-Only Instances ───────────────────────────
     async getEvolutionConfig(): Promise<EvolutionConfig> {
       if (isDemo) return structuredClone(demoState.evolution);
@@ -1031,6 +1103,26 @@ export async function fetchPublicStore(slug: string): Promise<{
   });
 }
 
+export async function verifyPublicAttendant(
+  slug: string,
+  pin: string,
+): Promise<{ attendant: { id: string; name: string } }> {
+  const matchedDemoNiche = NICHE_LIST.find((n) => n.demoStore.slug === slug);
+  if (matchedDemoNiche) {
+    const cleanPin = pin.replace(/\D/g, '').slice(0, 6);
+    const found = demoState.attendants.find((a) => a.is_active && a.pin === cleanPin);
+    if (!found) {
+      throw new Error('PIN inválido. Na demonstração use 1234 (João) ou 5678 (Maria).');
+    }
+    return { attendant: { id: found.id, name: found.name } };
+  }
+  return callEdgeFunction('bv-public-store', {
+    method: 'POST',
+    body: { action: 'verify_attendant', slug, pin },
+    authRequired: false,
+  });
+}
+
 export async function submitPublicOrder(payload: {
   slug: string;
   customer_name: string;
@@ -1041,6 +1133,9 @@ export async function submitPublicOrder(payload: {
   payment_method: 'pix' | 'cartao' | 'dinheiro';
   change_for?: number | null;
   notes?: string;
+  table_number?: string;
+  attendant_pin?: string;
+  send_to_production?: boolean;
   items: Array<{ product_id: string; quantity: number; extra_ids: string[] }>;
 }): Promise<{
   order_code: string;
@@ -1052,9 +1147,20 @@ export async function submitPublicOrder(payload: {
 }> {
   const matchedDemoNiche = NICHE_LIST.find((n) => n.demoStore.slug === payload.slug);
   if (matchedDemoNiche) {
-    const phoneCheck = sanitizePhoneNumber(payload.customer_phone);
-    if (!phoneCheck.valid || !phoneCheck.sanitized) {
-      throw new Error(phoneCheck.error || 'Número de WhatsApp inválido.');
+    const verifiedAttendant = payload.attendant_pin
+      ? demoState.attendants.find((a) => a.is_active && a.pin === payload.attendant_pin)
+      : undefined;
+    if (payload.attendant_pin && !verifiedAttendant) {
+      throw new Error('PIN de atendente inválido.');
+    }
+
+    let sanitizedPhone = '';
+    if (payload.customer_phone.trim() || !verifiedAttendant) {
+      const phoneCheck = sanitizePhoneNumber(payload.customer_phone);
+      if (!phoneCheck.valid || !phoneCheck.sanitized) {
+        throw new Error(phoneCheck.error || 'Número de WhatsApp inválido.');
+      }
+      sanitizedPhone = phoneCheck.sanitized;
     }
 
     const activeProducts =
@@ -1104,14 +1210,17 @@ export async function submitPublicOrder(payload: {
     const total = subtotal + deliveryFee;
     const orderCode = `BV-${Math.floor(1000 + Math.random() * 9000)}`;
 
+    const sendToProd = verifiedAttendant ? payload.send_to_production !== false : false;
     const order: Order = {
       id: `ord-${Date.now()}`,
       tenant_id: demoState.workspace.id,
       order_code: orderCode,
       client_id: null,
-      customer_name: payload.customer_name.trim(),
-      customer_phone_sanitized: phoneCheck.sanitized,
-      delivery_type: payload.delivery_type,
+      customer_name:
+        payload.customer_name.trim() ||
+        (payload.table_number ? `Mesa ${payload.table_number}` : `Atendimento (${verifiedAttendant?.name})`),
+      customer_phone_sanitized: sanitizedPhone,
+      delivery_type: verifiedAttendant ? 'pickup' : payload.delivery_type,
       delivery_address: payload.delivery_address.trim(),
       neighborhood: payload.neighborhood.trim(),
       payment_method: payload.payment_method,
@@ -1120,16 +1229,19 @@ export async function submitPublicOrder(payload: {
       subtotal,
       delivery_fee: deliveryFee,
       total,
-      status: 'novo',
+      status: sendToProd ? 'preparo' : 'novo',
       source: 'public_page',
       notes: payload.notes ?? '',
+      table_number: payload.table_number ?? '',
+      attendant_name: verifiedAttendant?.name ?? '',
+      sent_to_production_at: sendToProd ? new Date().toISOString() : null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
     demoState.orders = [order, ...demoState.orders];
 
     let whatsappNotified = false;
-    if (demoState.evolution.auto_on_order_created) {
+    if (sanitizedPhone && demoState.evolution.auto_on_order_created) {
       const msgText = renderTemplate(demoState.evolution.tpl_order_created, {
         nome: order.customer_name,
         codigo: orderCode,
@@ -1145,7 +1257,7 @@ export async function submitPublicOrder(payload: {
           direction: 'outbound',
           event_type: 'order_created',
           message: msgText,
-          phone_sanitized: phoneCheck.sanitized,
+          phone_sanitized: sanitizedPhone,
           instance_name: demoState.evolution.selected_instance,
           status: 'sent',
           error_detail: null,

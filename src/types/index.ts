@@ -119,6 +119,15 @@ export interface OrderItem {
   extras: string[];
 }
 
+export interface Attendant {
+  id: string;
+  tenant_id: string;
+  name: string;
+  pin: string;
+  is_active: boolean;
+  created_at: string;
+}
+
 export interface Order {
   id: string;
   tenant_id: string;
@@ -138,6 +147,9 @@ export interface Order {
   status: OrderStatus;
   source: OrderSource;
   notes: string;
+  table_number?: string;
+  attendant_name?: string;
+  sent_to_production_at?: string | null;
   created_at: string;
   updated_at: string;
 }

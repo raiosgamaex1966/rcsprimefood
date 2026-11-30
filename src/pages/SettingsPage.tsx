@@ -12,12 +12,13 @@ import {
   KeyRound,
   QrCode,
   Printer,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNiche } from '../contexts/NicheContext';
 import { useToast } from '../components/Toast';
 import type { NicheId } from '../config/niches';
-import type { DeliveryZone, EvolutionConfig, EvolutionInstance } from '../types';
+import type { Attendant, DeliveryZone, EvolutionConfig, EvolutionInstance } from '../types';
 
 export function SettingsPage() {
   const { api, workspace, setWorkspaceLocal, isDemo, refreshWorkspace } = useAuth();
@@ -52,11 +53,21 @@ export function SettingsPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [tableCount, setTableCount] = useState(6);
 
+  // Attendants (Garçons / Comanda Mobile)
+  const [attendants, setAttendants] = useState<Attendant[]>([]);
+  const [newAttName, setNewAttName] = useState('');
+  const [newAttPin, setNewAttPin] = useState('');
+  const [savingAtt, setSavingAtt] = useState(false);
+
   useEffect(() => {
     api
       .getEvolutionConfig()
       .then((cfg) => setEvo(cfg))
       .catch((err) => notify(err instanceof Error ? err.message : 'Erro ao carregar Evolution API.', 'error'));
+    api
+      .getAttendants()
+      .then((list) => setAttendants(list))
+      .catch(() => {});
   }, [api]);
 
   useEffect(() => {
@@ -730,6 +741,147 @@ export function SettingsPage() {
             );
           })}
         </div>
+      </section>
+
+      {/* SECTION 4: ATENDENTES / GARÇONS (COMANDA MOBILE) */}
+      <section className="bv-card p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--line)]">
+          <div className="flex items-center gap-2.5">
+            <UserCheck className="w-5 h-5 text-[var(--accent)]" />
+            <div>
+              <h2 className="text-base font-bold text-[var(--ink)]">
+                Atendentes & Garçons (Comanda no Celular)
+              </h2>
+              <p className="text-xs text-[var(--ink-3)]">
+                Cadastre sua equipe com um PIN de 4 a 6 dígitos. O garçom escaneia o QR Code da mesa ou acessa o link do garçom para lançar direto para a cozinha.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={async () => {
+              const waiterUrl = `${publicLink}?garcom=1`;
+              await navigator.clipboard.writeText(waiterUrl).catch(() => {});
+              notify(`Link do Garçom copiado: ${waiterUrl}`, 'success');
+            }}
+            className="bv-btn-secondary text-xs py-2 px-3"
+          >
+            <Copy className="w-3.5 h-3.5" />
+            <span>Copiar Link do Garçom</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+          <div className="sm:col-span-6">
+            <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+              Nome do Atendente / Garçom
+            </label>
+            <input
+              value={newAttName}
+              onChange={(e) => setNewAttName(e.target.value)}
+              placeholder="Ex.: João Silva"
+              className="bv-input text-sm"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+              PIN (4 a 6 dígitos)
+            </label>
+            <input
+              value={newAttPin}
+              onChange={(e) => setNewAttPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="1234"
+              inputMode="numeric"
+              className="bv-input text-sm font-mono-tabular"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <button
+              type="button"
+              disabled={savingAtt}
+              onClick={async () => {
+                if (newAttName.trim().length < 2) {
+                  notify('Informe o nome do atendente.', 'error');
+                  return;
+                }
+                if (newAttPin.length < 4) {
+                  notify('Informe um PIN de 4 a 6 dígitos.', 'error');
+                  return;
+                }
+                setSavingAtt(true);
+                try {
+                  const created = await api.createAttendant({
+                    name: newAttName.trim(),
+                    pin: newAttPin,
+                  });
+                  setAttendants((prev) => [...prev, created]);
+                  setNewAttName('');
+                  setNewAttPin('');
+                  notify(`Atendente "${created.name}" cadastrado!`, 'success');
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Erro ao cadastrar atendente.', 'error');
+                } finally {
+                  setSavingAtt(false);
+                }
+              }}
+              className="bv-btn-primary w-full py-2.5 text-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{savingAtt ? 'Salvando...' : 'Adicionar Atendente'}</span>
+            </button>
+          </div>
+        </div>
+
+        {attendants.length === 0 ? (
+          <p className="text-xs text-[var(--ink-3)] py-3">
+            Nenhum atendente cadastrado ainda. Adicione acima para liberar o Modo Garçom na loja.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--line)]">
+            {attendants.map((att) => (
+              <div key={att.id} className="py-2.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      att.is_active ? 'bg-[var(--good)]' : 'bg-[var(--ink-4)]'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[var(--ink)] truncate">{att.name}</p>
+                    <p className="text-xs font-mono-tabular text-[var(--ink-3)]">
+                      PIN: {att.pin} · {att.is_active ? 'Ativo' : 'Inativo'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const updated = await api.updateAttendant(att.id, { is_active: !att.is_active });
+                      setAttendants((prev) => prev.map((a) => (a.id === att.id ? updated : a)));
+                    }}
+                    className="bv-btn-secondary py-1.5 px-2.5 text-xs"
+                  >
+                    {att.is_active ? 'Desativar' : 'Ativar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.deleteAttendant(att.id);
+                      setAttendants((prev) => prev.filter((a) => a.id !== att.id));
+                      notify('Atendente removido.', 'info');
+                    }}
+                    aria-label="Remover atendente"
+                    className="w-8 h-8 rounded-xl bg-[var(--card-2)] hover:bg-[var(--bad-soft)] hover:text-[var(--bad)] flex items-center justify-center text-[var(--ink-3)] cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

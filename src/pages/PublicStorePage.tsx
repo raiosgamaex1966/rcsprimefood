@@ -22,9 +22,11 @@ import {
   MessageCircle,
   ArrowLeft,
   Sparkles,
+  UserCheck,
+  LogOut,
 } from 'lucide-react';
 import type { CartItem, PaymentMethod, Product, ProductCategory, Workspace } from '../types';
-import { fetchPublicStore, submitPublicOrder } from '../services/api';
+import { fetchPublicStore, submitPublicOrder, verifyPublicAttendant } from '../services/api';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNiche } from '../contexts/NicheContext';
 import { NICHE_LIST, type NicheId } from '../config/niches';
@@ -69,6 +71,7 @@ export function PublicStorePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const mesaParam = searchParams.get('mesa')?.trim() || '';
+  const garcomParam = searchParams.get('garcom') === '1';
   const { slug = niche.demoStore.slug } = useParams<{ slug: string }>();
   const { theme, toggleTheme } = useTheme();
   const { isAuthenticated } = useAuth();
@@ -128,6 +131,53 @@ export function PublicStorePage() {
 
   // Order confirmation receipt
   const [receipt, setReceipt] = useState<ReceiptState | null>(null);
+
+  // Attendant (Garçom) Mode
+  const [attendant, setAttendant] = useState<{ id: string; name: string; pin: string } | null>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(`bv_attendant_${slug}`);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [attendantModalOpen, setAttendantModalOpen] = useState(garcomParam);
+  const [attendantPinInput, setAttendantPinInput] = useState('');
+  const [verifyingPin, setVerifyingPin] = useState(false);
+  const [tableInput, setTableInput] = useState(mesaParam);
+
+  useEffect(() => {
+    if (mesaParam) setTableInput(mesaParam);
+  }, [mesaParam]);
+
+  useEffect(() => {
+    if (attendant) setDeliveryType('pickup');
+  }, [attendant]);
+
+  const handleAttendantLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyingPin(true);
+    try {
+      const res = await verifyPublicAttendant(slug, attendantPinInput);
+      const sess = { id: res.attendant.id, name: res.attendant.name, pin: attendantPinInput };
+      setAttendant(sess);
+      window.sessionStorage.setItem(`bv_attendant_${slug}`, JSON.stringify(sess));
+      setAttendantModalOpen(false);
+      setAttendantPinInput('');
+      setDeliveryType('pickup');
+      notify(`Modo Garçom ativado: ${res.attendant.name}`, 'success');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'PIN inválido.', 'error');
+    } finally {
+      setVerifyingPin(false);
+    }
+  };
+
+  const handleAttendantLogout = () => {
+    setAttendant(null);
+    window.sessionStorage.removeItem(`bv_attendant_${slug}`);
+    notify('Modo Garçom encerrado.', 'info');
+  };
 
   const gridRef = useRef<HTMLDivElement>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -343,36 +393,45 @@ export function PublicStorePage() {
       return;
     }
 
-    if (!customerName.trim()) {
+    if (!attendant && !customerName.trim()) {
       notify('Informe seu nome para identificar o pedido.', 'error');
       return;
     }
 
-    const phoneCheck = sanitizePhoneNumber(customerPhone);
-    if (!phoneCheck.valid || !phoneCheck.sanitized) {
-      notify(phoneCheck.error || 'Informe um WhatsApp válido com DDD.', 'error');
-      return;
+    let finalPhone = '';
+    if (customerPhone.trim() || !attendant) {
+      const phoneCheck = sanitizePhoneNumber(customerPhone);
+      if (!phoneCheck.valid || !phoneCheck.sanitized) {
+        notify(phoneCheck.error || 'Informe um WhatsApp válido com DDD.', 'error');
+        return;
+      }
+      finalPhone = phoneCheck.sanitized;
     }
 
-    if (deliveryType === 'delivery' && !address.trim()) {
+    const effectiveTable = tableInput.trim() || mesaParam;
+    if (!attendant && deliveryType === 'delivery' && !address.trim()) {
       notify('Informe o endereço completo para entrega.', 'error');
       return;
     }
+
+    const effectiveCustomerName =
+      customerName.trim() ||
+      (effectiveTable ? `Mesa ${effectiveTable}` : `Atendimento (${attendant?.name})`);
 
     setSubmitting(true);
     try {
       const res = await submitPublicOrder({
         slug: store.slug,
-        customer_name: customerName.trim(),
-        customer_phone: phoneCheck.sanitized,
-        delivery_type: deliveryType,
-        delivery_address: mesaParam
-          ? `Consumo na Mesa ${mesaParam}`
+        customer_name: effectiveCustomerName,
+        customer_phone: finalPhone,
+        delivery_type: attendant ? 'pickup' : deliveryType,
+        delivery_address: effectiveTable
+          ? `Consumo na Mesa ${effectiveTable}`
           : deliveryType === 'delivery'
             ? address.trim()
             : `Retirada no balcão — ${store.address}`,
-        neighborhood: mesaParam
-          ? `Mesa ${mesaParam}`
+        neighborhood: effectiveTable
+          ? `Mesa ${effectiveTable}`
           : deliveryType === 'delivery'
             ? neighborhood
             : 'Retirada',
@@ -381,9 +440,12 @@ export function PublicStorePage() {
           paymentMethod === 'dinheiro' && changeFor.trim()
             ? Number(changeFor.replace(',', '.')) || null
             : null,
-        notes: mesaParam
-          ? `[Mesa ${mesaParam}] ${notes.trim()}`.trim()
+        notes: effectiveTable
+          ? `[Mesa ${effectiveTable}] ${notes.trim()}`.trim()
           : notes.trim(),
+        table_number: effectiveTable,
+        attendant_pin: attendant?.pin,
+        send_to_production: Boolean(attendant),
         items: cart.map((item) => ({
           product_id: item.product.id,
           quantity: item.quantity,
@@ -393,12 +455,19 @@ export function PublicStorePage() {
 
       setReceipt({
         order_code: res.order_code,
-        customer_name: customerName.trim(),
-        customer_phone: phoneCheck.sanitized,
-        delivery_type: deliveryType,
-        delivery_address:
-          deliveryType === 'delivery' ? address.trim() : `Retirada no balcão — ${store.address}`,
-        neighborhood: deliveryType === 'delivery' ? neighborhood : 'Retirada',
+        customer_name: effectiveCustomerName,
+        customer_phone: finalPhone,
+        delivery_type: attendant ? 'pickup' : deliveryType,
+        delivery_address: effectiveTable
+          ? `Consumo na Mesa ${effectiveTable}`
+          : deliveryType === 'delivery'
+            ? address.trim()
+            : `Retirada no balcão — ${store.address}`,
+        neighborhood: effectiveTable
+          ? `Mesa ${effectiveTable}`
+          : deliveryType === 'delivery'
+            ? neighborhood
+            : 'Retirada',
         payment_method: paymentMethod,
         items: [...cart],
         subtotal: res.subtotal,
@@ -409,7 +478,12 @@ export function PublicStorePage() {
 
       setCart([]);
       setCartOpen(false);
-      notify(`Pedido #${res.order_code} enviado para a brasa!`, 'success');
+      notify(
+        attendant
+          ? `Pedido #${res.order_code} lançado para a Cozinha (${attendant.name})!`
+          : `Pedido #${res.order_code} enviado com sucesso!`,
+        'success',
+      );
     } catch (err) {
       notify(
         err instanceof Error ? err.message : 'Não foi possível enviar seu pedido agora.',
@@ -500,6 +574,31 @@ export function PublicStorePage() {
                   ))}
                 </select>
               </label>
+            )}
+
+            {attendant ? (
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[var(--good-soft)] border border-[var(--good)]/30 text-xs font-semibold text-[var(--good)]">
+                <UserCheck className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{attendant.name}</span>
+                <button
+                  type="button"
+                  onClick={handleAttendantLogout}
+                  title="Sair do Modo Garçom"
+                  className="ml-1 hover:text-[var(--bad)] cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAttendantModalOpen(true)}
+                className="bv-btn-secondary text-xs py-2 px-2.5"
+                title="Entrar no Modo Garçom / Atendente"
+              >
+                <UserCheck className="w-3.5 h-3.5 text-[var(--accent)]" />
+                <span className="hidden sm:inline">Atendente</span>
+              </button>
             )}
 
             {isAuthenticated && (
@@ -1105,7 +1204,33 @@ export function PublicStorePage() {
                     </div>
                   )}
 
+                  {/* Attendant Banner & Table Input */}
+                  {attendant && (
+                    <div className="p-3.5 rounded-xl bg-[var(--good-soft)] border border-[var(--good)]/30 space-y-2.5">
+                      <div className="flex items-center justify-between text-xs font-bold text-[var(--good)]">
+                        <span className="flex items-center gap-1.5">
+                          <UserCheck className="w-4 h-4" />
+                          Modo Garçom: {attendant.name}
+                        </span>
+                        <span className="text-[10px] uppercase tracking-wider">Vai direto p/ Cozinha</span>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+                          Número da Mesa (ou Balcão)
+                        </label>
+                        <input
+                          type="text"
+                          value={tableInput}
+                          onChange={(e) => setTableInput(e.target.value)}
+                          placeholder="Ex: 05"
+                          className="bv-input font-mono-tabular"
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   {/* Delivery vs Pickup */}
+                  {!attendant && (
                   <div className="space-y-2">
                     <label className="text-xs font-bold uppercase tracking-wider text-[var(--ink-3)]">
                       Como deseja receber?
@@ -1137,30 +1262,31 @@ export function PublicStorePage() {
                       </button>
                     </div>
                   </div>
+                  )}
 
                   {/* Customer Info */}
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                        Seu nome *
+                        {attendant ? 'Nome do cliente (opcional)' : 'Seu nome *'}
                       </label>
                       <input
                         type="text"
-                        required
+                        required={!attendant}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        placeholder="Ex: Maria Silva"
+                        placeholder={attendant ? 'Opcional (padrão: Mesa)' : 'Ex: Maria Silva'}
                         className="bv-input"
                       />
                     </div>
 
                     <div>
                       <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
-                        WhatsApp (com DDD) *
+                        {attendant ? 'WhatsApp do cliente (opcional)' : 'WhatsApp (com DDD) *'}
                       </label>
                       <input
                         type="tel"
-                        required
+                        required={!attendant}
                         value={customerPhone}
                         onChange={(e) => setCustomerPhone(e.target.value)}
                         placeholder="(11) 99999-1234"
@@ -1319,13 +1445,64 @@ export function PublicStorePage() {
                     className="bv-btn-primary w-full py-3"
                   >
                     {submitting
-                      ? 'Enviando pedido para a brasa...'
-                      : `Finalizar Pedido · ${formatCurrencyBRL(total)}`}
+                      ? 'Enviando pedido...'
+                      : attendant
+                        ? `Lançar para Produção · ${formatCurrencyBRL(total)}`
+                        : `Finalizar Pedido · ${formatCurrencyBRL(total)}`}
                   </button>
                 </div>
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Attendant PIN Login Modal */}
+      {attendantModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setAttendantModalOpen(false)}
+        >
+          <form
+            onSubmit={handleAttendantLogin}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bv-panel p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <UserCheck className="w-5 h-5 text-[var(--accent)]" />
+                <h3 className="text-base font-bold text-[var(--ink)]">Acesso do Atendente</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAttendantModalOpen(false)}
+                className="w-8 h-8 rounded-xl bg-[var(--card-2)] flex items-center justify-center text-[var(--ink-2)]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[var(--ink-3)]">
+              Digite seu PIN cadastrado nas Configurações para lançar pedidos direto da mesa para a cozinha.
+            </p>
+            <div>
+              <label className="block text-xs font-semibold text-[var(--ink-2)] mb-1">
+                PIN do Atendente (4 a 6 dígitos)
+              </label>
+              <input
+                type="password"
+                inputMode="numeric"
+                autoFocus
+                required
+                value={attendantPinInput}
+                onChange={(e) => setAttendantPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="••••"
+                className="bv-input text-center text-lg tracking-widest font-mono-tabular"
+              />
+            </div>
+            <button type="submit" disabled={verifyingPin} className="bv-btn-primary w-full py-2.5">
+              {verifyingPin ? 'Verificando...' : 'Entrar como Atendente'}
+            </button>
+          </form>
         </div>
       )}
     </div>

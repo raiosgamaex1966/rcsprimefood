@@ -337,6 +337,8 @@ Deno.serve(async (req: Request) => {
           .single();
 
         const orderCode = `BV-${Math.floor(1000 + Math.random() * 9000)}`;
+        const sendToProduction = Boolean(body.send_to_production);
+        const nowIso = new Date().toISOString();
         const { data: order, error } = await auth.admin
           .from("bv_orders")
           .insert({
@@ -355,9 +357,12 @@ Deno.serve(async (req: Request) => {
             subtotal,
             delivery_fee: deliveryFee,
             total,
-            status: "novo",
+            status: sendToProduction ? "preparo" : "novo",
             source: "crm",
             notes: String(body.notes ?? "").trim().slice(0, 400),
+            table_number: String(body.table_number ?? "").trim().slice(0, 20),
+            attendant_name: String(body.attendant_name ?? "").trim().slice(0, 80),
+            sent_to_production_at: sendToProduction ? nowIso : null,
           })
           .select("*")
           .single();
@@ -384,9 +389,17 @@ Deno.serve(async (req: Request) => {
           return jsonResponse(req, null, "Status de pedido inválido.", 400);
         }
 
+        const orderUpdates: Record<string, unknown> = {
+          status: nextStatus,
+          updated_at: new Date().toISOString(),
+        };
+        if (nextStatus === "preparo") {
+          orderUpdates.sent_to_production_at = new Date().toISOString();
+        }
+
         const { data: order, error } = await auth.admin
           .from("bv_orders")
-          .update({ status: nextStatus, updated_at: new Date().toISOString() })
+          .update(orderUpdates)
           .eq("id", id)
           .eq("tenant_id", auth.tenantId)
           .select("*")
@@ -664,6 +677,84 @@ Deno.serve(async (req: Request) => {
 
         if (error || !data) return jsonResponse(req, null, "Erro ao salvar workflow.", 500);
         return jsonResponse(req, data);
+      }
+    }
+
+    // =========================================================================
+    // ATTENDANTS (GARÇONS / ATENDENTES MOBILE)
+    // =========================================================================
+    if (resource === "attendants") {
+      if (req.method === "GET") {
+        const { data, error } = await auth.admin
+          .from("bv_attendants")
+          .select("*")
+          .eq("tenant_id", auth.tenantId)
+          .order("name", { ascending: true });
+        if (error) return jsonResponse(req, null, "Erro ao listar atendentes.", 500);
+        return jsonResponse(req, data ?? []);
+      }
+
+      if (req.method === "POST") {
+        const body = await req.json().catch(() => ({}));
+        const name = String(body.name ?? "").trim().slice(0, 80);
+        const pin = String(body.pin ?? "").replace(/\D/g, "").slice(0, 6);
+        if (name.length < 2) {
+          return jsonResponse(req, null, "Informe o nome do atendente.", 400);
+        }
+        if (pin.length < 4) {
+          return jsonResponse(req, null, "O PIN do atendente deve ter 4 a 6 dígitos.", 400);
+        }
+
+        const { data, error } = await auth.admin
+          .from("bv_attendants")
+          .insert({
+            tenant_id: auth.tenantId,
+            name,
+            pin,
+            is_active: body.is_active !== false,
+          })
+          .select("*")
+          .single();
+        if (error) return jsonResponse(req, null, "Erro ao cadastrar atendente.", 500);
+        return jsonResponse(req, data, null, 201);
+      }
+
+      if (req.method === "PATCH" && id) {
+        const body = await req.json().catch(() => ({}));
+        const updates: Record<string, unknown> = {};
+        if (typeof body.name === "string" && body.name.trim().length >= 2) {
+          updates.name = body.name.trim().slice(0, 80);
+        }
+        if (typeof body.pin === "string") {
+          const cleanPin = body.pin.replace(/\D/g, "").slice(0, 6);
+          if (cleanPin.length < 4) {
+            return jsonResponse(req, null, "PIN deve ter 4 a 6 dígitos.", 400);
+          }
+          updates.pin = cleanPin;
+        }
+        if (typeof body.is_active === "boolean") {
+          updates.is_active = body.is_active;
+        }
+
+        const { data, error } = await auth.admin
+          .from("bv_attendants")
+          .update(updates)
+          .eq("id", id)
+          .eq("tenant_id", auth.tenantId)
+          .select("*")
+          .single();
+        if (error || !data) return jsonResponse(req, null, "Atendente não encontrado.", 404);
+        return jsonResponse(req, data);
+      }
+
+      if (req.method === "DELETE" && id) {
+        const { error } = await auth.admin
+          .from("bv_attendants")
+          .delete()
+          .eq("id", id)
+          .eq("tenant_id", auth.tenantId);
+        if (error) return jsonResponse(req, null, "Erro ao excluir atendente.", 500);
+        return jsonResponse(req, { deleted: true });
       }
     }
 

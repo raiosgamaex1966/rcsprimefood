@@ -65,26 +65,11 @@ Deno.serve(async (req: Request) => {
       return publicJson(req, { store: tenant, products: products ?? [] }, null, 200);
     }
 
-    // POST: Checkout público com recálculo estrito de preços e taxas no servidor
+    // POST: Checkout público ou verificação de PIN de atendente
     if (req.method === "POST") {
       const body = await req.json().catch(() => ({}));
       const slug = String(body.slug ?? "").trim().toLowerCase();
       if (!slug) return publicJson(req, null, "Loja inválida.", 400);
-
-      const customerName = String(body.customer_name ?? "").trim().slice(0, 100);
-      if (customerName.length < 2) {
-        return publicJson(req, null, "Informe seu nome completo.", 400);
-      }
-
-      const phoneCheck = sanitizePhoneNumber(String(body.customer_phone ?? ""));
-      if (!phoneCheck.valid || !phoneCheck.sanitized) {
-        return publicJson(req, null, phoneCheck.error ?? "WhatsApp inválido.", 400);
-      }
-
-      const rawItems = Array.isArray(body.items) ? body.items : [];
-      if (rawItems.length === 0) {
-        return publicJson(req, null, "Seu carrinho está vazio.", 400);
-      }
 
       const { data: tenant } = await admin
         .from("bv_tenants")
@@ -92,6 +77,65 @@ Deno.serve(async (req: Request) => {
         .eq("slug", slug)
         .maybeSingle();
       if (!tenant) return publicJson(req, null, "Loja não encontrada.", 404);
+
+      if (body.action === "verify_attendant") {
+        const pin = String(body.pin ?? "").replace(/\D/g, "").slice(0, 6);
+        if (pin.length < 4) {
+          return publicJson(req, null, "Informe o PIN de 4 a 6 dígitos.", 400);
+        }
+        const { data: att } = await admin
+          .from("bv_attendants")
+          .select("id, name")
+          .eq("tenant_id", tenant.id)
+          .eq("pin", pin)
+          .eq("is_active", true)
+          .maybeSingle();
+        if (!att) {
+          return publicJson(req, null, "PIN de atendente inválido ou inativo.", 401);
+        }
+        return publicJson(req, { attendant: att }, null, 200);
+      }
+
+      const tableNumber = String(body.table_number ?? "").trim().slice(0, 20);
+      const attendantPin = String(body.attendant_pin ?? "").replace(/\D/g, "").slice(0, 6);
+      let verifiedAttendant: { id: string; name: string } | null = null;
+
+      if (attendantPin) {
+        const { data: att } = await admin
+          .from("bv_attendants")
+          .select("id, name")
+          .eq("tenant_id", tenant.id)
+          .eq("pin", attendantPin)
+          .eq("is_active", true)
+          .maybeSingle();
+        if (!att) {
+          return publicJson(req, null, "PIN de atendente inválido ou inativo.", 401);
+        }
+        verifiedAttendant = att;
+      }
+
+      let customerName = String(body.customer_name ?? "").trim().slice(0, 100);
+      if (verifiedAttendant && customerName.length < 2) {
+        customerName = tableNumber ? `Mesa ${tableNumber}` : `Atendimento (${verifiedAttendant.name})`;
+      }
+      if (customerName.length < 2) {
+        return publicJson(req, null, "Informe seu nome completo.", 400);
+      }
+
+      const rawPhone = String(body.customer_phone ?? "").trim();
+      let sanitizedPhone = "";
+      if (rawPhone || !verifiedAttendant) {
+        const phoneCheck = sanitizePhoneNumber(rawPhone);
+        if (!phoneCheck.valid || !phoneCheck.sanitized) {
+          return publicJson(req, null, phoneCheck.error ?? "WhatsApp inválido.", 400);
+        }
+        sanitizedPhone = phoneCheck.sanitized;
+      }
+
+      const rawItems = Array.isArray(body.items) ? body.items : [];
+      if (rawItems.length === 0) {
+        return publicJson(req, null, "Seu carrinho está vazio.", 400);
+      }
 
       const { data: catalog } = await admin
         .from("bv_products")
@@ -162,7 +206,7 @@ Deno.serve(async (req: Request) => {
         );
       }
 
-      const deliveryType = body.delivery_type === "pickup" ? "pickup" : "delivery";
+      const deliveryType = verifiedAttendant || body.delivery_type === "pickup" ? "pickup" : "delivery";
       const neighborhood = String(body.neighborhood ?? "").trim().slice(0, 80);
       const deliveryAddress = String(body.delivery_address ?? "").trim().slice(0, 200);
 
@@ -190,24 +234,30 @@ Deno.serve(async (req: Request) => {
 
       const total = subtotal + deliveryFee;
 
-      const { data: client } = await admin
-        .from("bv_clients")
-        .upsert(
-          {
-            tenant_id: tenant.id,
-            name: customerName,
-            phone_raw: String(body.customer_phone ?? "").trim().slice(0, 30),
-            phone_sanitized: phoneCheck.sanitized,
-            address: deliveryAddress,
-            neighborhood,
-            last_order_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "tenant_id,phone_sanitized" },
-        )
-        .select("id, total_orders, total_spent")
-        .single();
+      let client: { id: string; total_orders: number; total_spent: number } | null = null;
+      if (sanitizedPhone) {
+        const { data: upsertedClient } = await admin
+          .from("bv_clients")
+          .upsert(
+            {
+              tenant_id: tenant.id,
+              name: customerName,
+              phone_raw: rawPhone.slice(0, 30),
+              phone_sanitized: sanitizedPhone,
+              address: deliveryAddress,
+              neighborhood,
+              last_order_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "tenant_id,phone_sanitized" },
+          )
+          .select("id, total_orders, total_spent")
+          .single();
+        client = upsertedClient ?? null;
+      }
 
+      const sendToProduction = verifiedAttendant ? body.send_to_production !== false : false;
+      const nowIso = new Date().toISOString();
       const orderCode = `BV-${Math.floor(1000 + Math.random() * 9000)}`;
       const { data: order, error: ordErr } = await admin
         .from("bv_orders")
@@ -216,7 +266,7 @@ Deno.serve(async (req: Request) => {
           order_code: orderCode,
           client_id: client?.id ?? null,
           customer_name: customerName,
-          customer_phone_sanitized: phoneCheck.sanitized,
+          customer_phone_sanitized: sanitizedPhone,
           delivery_type: deliveryType,
           delivery_address: deliveryAddress,
           neighborhood,
@@ -231,9 +281,12 @@ Deno.serve(async (req: Request) => {
           subtotal,
           delivery_fee: deliveryFee,
           total,
-          status: "novo",
+          status: sendToProduction ? "preparo" : "novo",
           source: "public_page",
           notes: String(body.notes ?? "").trim().slice(0, 400),
+          table_number: tableNumber,
+          attendant_name: verifiedAttendant ? verifiedAttendant.name : "",
+          sent_to_production_at: sendToProduction ? nowIso : null,
         })
         .select("*")
         .single();
@@ -261,6 +314,7 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
 
       if (
+        sanitizedPhone &&
         evoCfg?.auto_on_order_created &&
         evoCfg.base_url &&
         evoCfg.api_key &&
@@ -287,7 +341,7 @@ Deno.serve(async (req: Request) => {
         const dispatch = await dispatchEvolutionText({
           admin,
           tenantId: tenant.id,
-          phoneRaw: phoneCheck.sanitized,
+          phoneRaw: sanitizedPhone,
           message: `${baseText}\n\n${itemsSummary}`,
           clientId: client?.id ?? null,
           orderId: order.id,

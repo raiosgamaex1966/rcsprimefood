@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Plus,
   ChevronRight,
@@ -8,6 +9,8 @@ import {
   X,
   RefreshCw,
   Check,
+  ChefHat,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNiche } from '../contexts/NicheContext';
@@ -24,7 +27,7 @@ const COLUMNS: Array<{
   nextLabel?: string;
   accent: string;
 }> = [
-  { key: 'novo', title: 'Novos', next: 'preparo', nextLabel: 'Iniciar Preparo', accent: 'var(--accent)' },
+  { key: 'novo', title: 'Novos', next: 'preparo', nextLabel: 'Enviar p/ Produção', accent: 'var(--accent)' },
   { key: 'preparo', title: 'Na Brasa', next: 'entrega', nextLabel: 'Saiu p/ Entrega', accent: 'var(--warn)' },
   { key: 'entrega', title: 'Em Entrega', next: 'entregue', nextLabel: 'Marcar Entregue', accent: 'var(--info)' },
   { key: 'entregue', title: 'Entregues', accent: 'var(--good)' },
@@ -198,7 +201,11 @@ export function OrdersPage() {
           </button>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Link to="/app/cozinha" className="bv-btn-secondary text-xs py-2 px-3">
+            <ChefHat className="w-3.5 h-3.5 text-[var(--accent)]" />
+            <span>Cozinha (KDS)</span>
+          </Link>
           <button type="button" onClick={loadData} className="bv-btn-secondary text-xs py-2 px-3">
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Atualizar</span>
@@ -273,15 +280,35 @@ export function OrdersPage() {
                           </span>
                         </div>
 
-                        <div className="text-xs text-[var(--ink-3)] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <div className="text-xs text-[var(--ink-3)] flex flex-wrap items-center gap-x-1.5 gap-y-1">
                           <span>{SOURCE_LABELS[ord.source]}</span>
                           <span aria-hidden="true">·</span>
                           <span>{PAYMENT_LABELS[ord.payment_method]}</span>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {ord.delivery_type === 'pickup' ? 'Retirada' : ord.neighborhood || 'Entrega'}
+                            {ord.table_number
+                              ? `Mesa ${ord.table_number}`
+                              : ord.delivery_type === 'pickup'
+                                ? 'Retirada'
+                                : ord.neighborhood || 'Entrega'}
                           </span>
                         </div>
+
+                        {(ord.table_number || ord.attendant_name) && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {ord.table_number && (
+                              <span className="bv-badge bg-[var(--accent-soft)] text-[var(--accent-text)] text-[10px]">
+                                Mesa {ord.table_number}
+                              </span>
+                            )}
+                            {ord.attendant_name && (
+                              <span className="bv-badge bg-[var(--good-soft)] text-[var(--good)] text-[10px] flex items-center gap-1">
+                                <UserCheck className="w-3 h-3" />
+                                {ord.attendant_name}
+                              </span>
+                            )}
+                          </div>
+                        )}
 
                         <ul className="text-xs text-[var(--ink-2)] space-y-1 pt-1 border-t border-[var(--line)]">
                           {ord.items.slice(0, 3).map((item, idx) => (
@@ -358,6 +385,13 @@ export function OrdersPage() {
                 <h2 className="text-xl font-bold text-[var(--ink)]">
                   {selectedOrder.customer_name}
                 </h2>
+                {(selectedOrder.table_number || selectedOrder.attendant_name) && (
+                  <p className="text-xs font-semibold text-[var(--accent-text)] mt-0.5">
+                    {selectedOrder.table_number ? `Mesa ${selectedOrder.table_number}` : ''}
+                    {selectedOrder.table_number && selectedOrder.attendant_name ? ' · ' : ''}
+                    {selectedOrder.attendant_name ? `Atendente: ${selectedOrder.attendant_name}` : ''}
+                  </p>
+                )}
               </div>
               <button
                 type="button"

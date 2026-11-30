@@ -21,6 +21,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  ChefHat,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -39,6 +40,7 @@ interface NavItem {
 const PRIMARY_ITEMS: NavItem[] = [
   { to: '/app', label: 'Visão Geral', icon: LayoutDashboard, end: true },
   { to: '/app/pedidos', label: 'Pedidos', icon: ClipboardList },
+  { to: '/app/cozinha', label: 'Cozinha (KDS)', icon: ChefHat },
   { to: '/app/cardapio', label: 'Cardápio', icon: Flame },
   { to: '/app/clientes', label: 'Clientes', icon: Users },
 ];
@@ -52,6 +54,7 @@ const AUTOMATION_ITEMS: NavItem[] = [
 const ROUTE_TITLES: Record<string, string> = {
   '/app': 'Visão Geral',
   '/app/pedidos': 'Pedidos · Kanban',
+  '/app/cozinha': 'Cozinha (KDS) · Produção',
   '/app/cardapio': 'Cardápio na Brasa',
   '/app/clientes': 'Clientes CRM',
   '/app/disparos': 'Central de Disparos WhatsApp',
@@ -679,6 +682,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <div className="grid grid-cols-2 gap-2.5">
               {[
+                { to: '/app/cozinha', label: 'Cozinha (KDS)', icon: ChefHat },
                 { to: '/app/cardapio', label: 'Cardápio', icon: Flame },
                 { to: '/app/clientes', label: 'Clientes CRM', icon: Users },
                 { to: '/app/agente-ia', label: 'Agente IA & Base', icon: Bot },

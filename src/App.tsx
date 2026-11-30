@@ -19,6 +19,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { PublicStorePage } from './pages/PublicStorePage';
 import { AdminPage } from './pages/AdminPage';
 import { LandingPage } from './pages/LandingPage';
+import { KitchenPage } from './pages/KitchenPage';
 
 function FullScreenLoader() {
   return (
@@ -85,6 +86,14 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <OrdersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/app/cozinha"
+                element={
+                  <ProtectedRoute>
+                    <KitchenPage />
                   </ProtectedRoute>
                 }
               />
