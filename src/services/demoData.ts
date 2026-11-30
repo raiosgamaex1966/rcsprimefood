@@ -37,24 +37,57 @@ export const DEMO_IMAGES = {
 
 export const NICHE_HERO_IMAGES: Record<NicheId, string> = {
   churrascaria: DEMO_IMAGES.hero,
-  assadeira: DEMO_IMAGES.assadeira,
-  salgaderia: DEMO_IMAGES.salgaderia,
-  pastelaria: DEMO_IMAGES.pastelaria,
-  sushi: DEMO_IMAGES.sushi,
-  hamburgueria: DEMO_IMAGES.hamburgueria,
-  pizzaria: DEMO_IMAGES.pizzaria,
-  acaiteria: DEMO_IMAGES.acai1,
+  assadeira: '/assets/demo/assadeira/Brasa01.jpg',
+  salgaderia: '/assets/demo/salgaderia/salgados_hero_platter_1795578290407.jpg',
+  pastelaria: '/assets/demo/pastelaria/pastel_salgado_1795574724609.jpg',
+  sushi: '/assets/demo/sushi/sushi_hero_omakase_1795577951489.jpg',
+  hamburgueria: '/assets/demo/hamburgueria/hero_artisan_burger_1795565385387.jpg',
+  pizzaria: '/assets/demo/pizzaria/hero_artisan_pizza_1795565118956.jpg',
+  acaiteria: '/assets/demo/acaiteria/acai_hero_banner_1795565376304.jpg',
 };
 
 const NICHE_PRODUCT_GALLERY: Record<NicheId, string[]> = {
   churrascaria: [DEMO_IMAGES.picanha, DEMO_IMAGES.coalho, DEMO_IMAGES.combo, DEMO_IMAGES.picanha],
-  assadeira: [DEMO_IMAGES.assadeira, DEMO_IMAGES.assadeira2, DEMO_IMAGES.combo, DEMO_IMAGES.acompanhamentos],
-  salgaderia: [DEMO_IMAGES.salgaderia, DEMO_IMAGES.salgaderia, DEMO_IMAGES.salgaderia, DEMO_IMAGES.salgaderia],
-  pastelaria: [DEMO_IMAGES.pastelaria, DEMO_IMAGES.pastelaria, DEMO_IMAGES.pastelaria, DEMO_IMAGES.pastelaria],
-  sushi: [DEMO_IMAGES.sushi, DEMO_IMAGES.sushi, DEMO_IMAGES.sushi, DEMO_IMAGES.sushi],
-  hamburgueria: [DEMO_IMAGES.hamburgueria, DEMO_IMAGES.hamburgueria2, DEMO_IMAGES.burgerFries],
-  pizzaria: [DEMO_IMAGES.pizzaria, DEMO_IMAGES.pizzaria, DEMO_IMAGES.pizzaria],
-  acaiteria: [DEMO_IMAGES.acai1, DEMO_IMAGES.acai2, DEMO_IMAGES.acai3, DEMO_IMAGES.acai1],
+  assadeira: [
+    '/assets/demo/assadeira/product_frango_tradicional_1795661395662.jpg',
+    '/assets/demo/assadeira/Brasa02.jpg',
+    '/assets/demo/assadeira/product_combo_familia_1795661396834.jpg',
+    '/assets/demo/assadeira/product_acompanhamentos_1795661396968.jpg',
+  ],
+  salgaderia: [
+    '/assets/demo/salgaderia/cento_festa_salgados_1795578291023.jpg',
+    '/assets/demo/salgaderia/coxinha_artesanal_1795578289257.jpg',
+    '/assets/demo/salgaderia/salgados_hero_platter_1795578290407.jpg',
+    '/assets/demo/salgaderia/empada_quibe_assados_1795578296184.jpg',
+  ],
+  pastelaria: [
+    '/assets/demo/pastelaria/pastel_salgado_1795574724609.jpg',
+    '/assets/demo/pastelaria/pastel_doce_1795574724235.jpg',
+    DEMO_IMAGES.pastelaria,
+    '/assets/demo/pastelaria/pastel_salgado_1795574724609.jpg',
+  ],
+  sushi: [
+    '/assets/demo/sushi/sushi_combinado_salmao_1795577952718.jpg',
+    '/assets/demo/sushi/sushi_temaki_salmao_1795577953811.jpg',
+    '/assets/demo/sushi/sushi_hot_philadelphia_1795577954312.jpg',
+    '/assets/demo/sushi/sushi_sashimi_especial_1795577953225.jpg',
+  ],
+  hamburgueria: [
+    '/assets/demo/hamburgueria/sandwich_smash_brasa_1795565384605.jpg',
+    '/assets/demo/hamburgueria/sandwich_costela_defumada_1795565385465.jpg',
+    '/assets/demo/hamburgueria/side_fritas_trufadas_1795565384480.jpg',
+  ],
+  pizzaria: [
+    '/assets/demo/pizzaria/pizza_calabresa_1795565118056.jpg',
+    '/assets/demo/pizzaria/pizza_margherita_1795565118706.jpg',
+    '/assets/demo/pizzaria/pizza_quatro_queijos_1795565118199.jpg',
+  ],
+  acaiteria: [
+    '/assets/demo/acaiteria/acai_bowl_tradicional_1795565378989.jpg',
+    '/assets/demo/acaiteria/acai_bowl_morango_nutella_1795565377586.jpg',
+    '/assets/demo/acaiteria/acai_bowl_tropical_kiwi_1795565377142.jpg',
+    '/assets/demo/acaiteria/acai_copo_fit_1795565377968.jpg',
+  ],
 };
 
 export function buildDemoWorkspaceForNiche(nicheId?: NicheId): Workspace {
