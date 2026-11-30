@@ -1,0 +1,362 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================================
+   BrasaViva — Design Tokens (GSAP Architectural System · Light & Dark)
+   ============================================================================ */
+:root {
+  --font-sans: "Urbanist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layer 1: Canvas & Elevated Surfaces */
+  --bg: #EFECE6;
+  --bg-2: #E6E2DA;
+  --card: #FFFFFF;
+  --card-2: #F7F5F0;
+  --well: #ECE8E0;
+  --panel: #FFFFFF;
+  --side-bg: #FAF9F6;
+  --noir: #161413;
+  --noir-2: #23201E;
+  --noir-fg: #FAF6F0;
+  --noir-muted: #B8B0A6;
+
+  /* Layer 2: Ink Hierarchy */
+  --ink: #161513;
+  --ink-2: #44403B;
+  --ink-3: #706B63;
+  --ink-4: #9A948B;
+
+  /* Layer 3: Brand Accent (Brasa Ember) */
+  --accent: #D94626;
+  --accent-hover: #BF3A1D;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(217, 70, 38, 0.11);
+  --accent-text: #B8371B;
+
+  /* Layer 4: Semantic States */
+  --good: #1D8252;
+  --good-soft: rgba(29, 130, 82, 0.12);
+  --warn: #B86D14;
+  --warn-soft: rgba(184, 109, 20, 0.13);
+  --bad: #C7332C;
+  --bad-soft: rgba(199, 51, 44, 0.12);
+  --info: #2660D4;
+  --info-soft: rgba(38, 96, 212, 0.12);
+
+  /* Tinted Pastel KPI Tiles */
+  --tile-1: #F7E1DB;
+  --tile-2: #DCEEE3;
+  --tile-3: #F7EAD0;
+  --tile-4: #E3E6F4;
+
+  /* Layer 5: Hairlines, Rim Light & Shadows */
+  --line: rgba(22, 21, 19, 0.085);
+  --line-2: rgba(22, 21, 19, 0.15);
+  --top-light: rgba(255, 255, 255, 0.75);
+  --shadow-sm: 0 1px 2px rgba(20, 18, 16, 0.05), 0 6px 18px rgba(20, 18, 16, 0.045);
+  --shadow-md: 0 12px 32px rgba(20, 18, 16, 0.09), 0 2px 6px rgba(20, 18, 16, 0.045);
+  --shadow-lg: 0 24px 60px rgba(15, 13, 11, 0.2), 0 4px 14px rgba(15, 13, 11, 0.1);
+
+  /* Scrollbar Tokens */
+  --scroll-track: #E8E4DC;
+  --scroll-thumb: rgba(22, 21, 19, 0.22);
+  --scroll-thumb-hover: #D94626;
+}
+
+.dark {
+  --bg: #111214;
+  --bg-2: #17191C;
+  --card: #191B1F;
+  --card-2: #21242A;
+  --well: #141619;
+  --panel: #1F2227;
+  --side-bg: #16181C;
+  --noir: #0C0D0F;
+  --noir-2: #181A1F;
+  --noir-fg: #F5F2EC;
+  --noir-muted: #9D9992;
+
+  --ink: #F2F0EC;
+  --ink-2: #C2BEB6;
+  --ink-3: #8F8B84;
+  --ink-4: #65625D;
+
+  --accent: #F05B3A;
+  --accent-hover: #FF6E4D;
+  --accent-ink: #FFFFFF;
+  --accent-soft: rgba(240, 91, 58, 0.16);
+  --accent-text: #FF876B;
+
+  --good: #3CC68A;
+  --good-soft: rgba(60, 198, 138, 0.16);
+  --warn: #F2A93B;
+  --warn-soft: rgba(242, 169, 59, 0.16);
+  --bad: #F25C54;
+  --bad-soft: rgba(242, 92, 84, 0.16);
+  --info: #5B8FF9;
+  --info-soft: rgba(91, 143, 249, 0.16);
+
+  --tile-1: #2C1E1B;
+  --tile-2: #1A2922;
+  --tile-3: #2B2417;
+  --tile-4: #1D2232;
+
+  --line: rgba(255, 255, 255, 0.085);
+  --line-2: rgba(255, 255, 255, 0.15);
+  --top-light: rgba(255, 255, 255, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35), 0 2px 6px rgba(0, 0, 0, 0.22);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.3);
+
+  --scroll-track: #141619;
+  --scroll-thumb: rgba(255, 255, 255, 0.18);
+  --scroll-thumb-hover: #F05B3A;
+}
+
+/* Base Typography & Tabular Discipline */
+html {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  min-height: 100dvh;
+  overflow-x: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Global Standardized Scrollbars (Pages, Sidebars, Modals, Tables, Drawers)
+   ============================================================================ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border-radius: 999px;
+  border: 2px solid var(--scroll-track);
+  transition: background-color 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ============================================================================
+   Architectural Surfaces (GSAP Hairline Box-Shadow System)
+   ============================================================================ */
+@layer components {
+  .bv-card {
+    background-color: var(--card);
+    color: var(--ink);
+    border-radius: 20px;
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 1px 0 var(--top-light),
+      var(--shadow-sm);
+  }
+
+  .bv-card-sub {
+    background-color: var(--card-2);
+    color: var(--ink);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .bv-card-noir {
+    background-color: var(--noir);
+    color: var(--noir-fg);
+    border-radius: 20px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+      var(--shadow-md);
+  }
+
+  .bv-tile-1 {
+    background-color: var(--tile-1);
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .bv-tile-2 {
+    background-color: var(--tile-2);
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .bv-tile-3 {
+    background-color: var(--tile-3);
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .bv-tile-4 {
+    background-color: var(--tile-4);
+    color: var(--ink);
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  .bv-sidebar-surface {
+    background-color: var(--side-bg);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      inset 0 1px 0 var(--top-light),
+      var(--shadow-md);
+  }
+
+  .bv-panel {
+    background-color: var(--panel);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 1px var(--line-2),
+      var(--shadow-lg);
+  }
+
+  .bv-input {
+    width: 100%;
+    background-color: var(--card-2);
+    color: var(--ink);
+    border-radius: 11px;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    border: 1px solid var(--line-2);
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+
+  .bv-input::placeholder {
+    color: var(--ink-4);
+  }
+
+  .bv-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+    background-color: var(--card);
+  }
+
+  .bv-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+    border-radius: 11px;
+    padding: 0.6rem 1.15rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
+    cursor: pointer;
+  }
+
+  .bv-btn-primary:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
+
+  .bv-btn-primary:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .bv-btn-primary:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .bv-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background-color: var(--card-2);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.875rem;
+    border-radius: 11px;
+    padding: 0.6rem 1.05rem;
+    border: 1px solid var(--line-2);
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+    cursor: pointer;
+  }
+
+  .bv-btn-secondary:hover:not(:disabled) {
+    background-color: var(--well);
+    border-color: var(--ink-4);
+  }
+
+  .bv-btn-secondary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+/* Focus Accessibility */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

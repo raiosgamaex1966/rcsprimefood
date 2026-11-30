@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guia Interativo — RCS Prime Food | CRM & WhatsApp IA Multi-Nicho</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Urbanist:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg: #efece6;
+        --card: #ffffff;
+        --card-2: #f7f5f0;
+        --noir: #161413;
+        --noir-fg: #faf6f0;
+        --ink: #161513;
+        --ink-2: #44403b;
+        --ink-3: #706b63;
+        --accent: #d94626;
+        --accent-soft: rgba(217, 70, 38, 0.12);
+        --line: rgba(22, 21, 19, 0.09);
+        --good: #1d8252;
+        --good-soft: rgba(29, 130, 82, 0.12);
+        --font-sans: "Urbanist", system-ui, -apple-system, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      }
+      html.dark {
+        --bg: #111214;
+        --card: #191b1f;
+        --card-2: #21242a;
+        --noir: #0c0d0f;
+        --noir-fg: #f5f2ec;
+        --ink: #f2f0ec;
+        --ink-2: #c9c4bc;
+        --ink-3: #8f8a82;
+        --line: rgba(255, 255, 255, 0.08);
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: var(--font-sans);
+        background: var(--bg);
+        color: var(--ink);
+        line-height: 1.6;
+        transition: background 0.2s, color 0.2s;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        background: color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--line);
+      }
+      .topbar-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 800;
+        font-size: 16px;
+      }
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: var(--accent);
+        color: #fff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .badge-prime {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 8px 14px;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      select.niche-select {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        padding: 8px 12px;
+        border-radius: 11px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .container {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 64px;
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 24px;
+      }
+      @media (max-width: 900px) {
+        .container { grid-template-columns: 1fr; }
+        .sidebar { position: static !important; }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        padding: 24px;
+      }
+      .sidebar {
+        position: sticky;
+        top: 80px;
+        align-self: start;
+        padding: 18px;
+      }
+      .search-box {
+        width: 100%;
+        padding: 9px 12px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: var(--card-2);
+        color: var(--ink);
+        font-family: inherit;
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+      .nav-link {
+        display: block;
+        padding: 8px 10px;
+        border-radius: 10px;
+        text-decoration: none;
+        color: var(--ink-2);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .nav-link:hover {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .hero {
+        background: var(--noir);
+        color: var(--noir-fg);
+        border-radius: 24px;
+        padding: 32px;
+        margin-bottom: 24px;
+      }
+      .hero h1 {
+        margin: 10px 0 8px;
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.15;
+      }
+      .hero p {
+        margin: 0;
+        color: #c9c2b8;
+        max-width: 720px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      .chip {
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .modules {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .module-tag {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent);
+        text-transform: uppercase;
+      }
+      h2 {
+        margin: 4px 0 10px;
+        font-size: 20px;
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+        overflow-x: auto;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .subcard {
+        background: var(--card-2);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+      }
+      .tester-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .tester-result {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: var(--good-soft);
+        color: var(--good);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/app" class="brand">
+          <span class="brand-icon">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4.5 16.5H19.5M6 13.5C6 9.91 8.69 7 12 7C15.31 7 18 9.91 18 13.5H6Z" />
+              <path d="M12 4V6.8M9 4.8L10.2 6.9M15 4.8L13.8 6.9" />
+            </svg>
+          </span>
+          <span>RCS Prime</span>
+          <span class="badge-prime">Food</span>
+        </a>
+
+        <div class="actions">
+          <select id="nicheSelect" class="niche-select" aria-label="Selecionar nicho">
+            <option value="churrascaria">Churrascaria & Espetinhos</option>
+            <option value="assadeira">Assadeira & Frango Assado</option>
+            <option value="salgaderia">Salgaderia & Centos</option>
+            <option value="pastelaria">Pastelaria Artesanal</option>
+            <option value="sushi">Sushi & Culinária Japonesa</option>
+            <option value="hamburgueria">Hamburgueria & Smash</option>
+            <option value="pizzaria">Pizzaria & Forno a Lenha</option>
+            <option value="acaiteria">Açaiteria & Sobremesas</option>
+          </select>
+          <button type="button" id="themeBtn" class="btn">Alternar Tema</button>
+          <a href="/app" class="btn btn-primary">Abrir Painel →</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <aside class="card sidebar">
+        <input
+          type="search"
+          id="topicFilter"
+          class="search-box"
+          placeholder="Filtrar tópico (ex: Anti-Ban, IA)..."
+        />
+        <nav id="navLinks">
+          <a class="nav-link" href="#mod-1">01 · Acesso & Nichos</a>
+          <a class="nav-link" href="#mod-2">02 · Kanban em Tempo Real</a>
+          <a class="nav-link" href="#mod-3">03 · Cardápio & Loja Pública</a>
+          <a class="nav-link" href="#mod-4">04 · Sanitizador +55 (Ao Vivo)</a>
+          <a class="nav-link" href="#mod-5">05 · Evolution API & Anti-Ban</a>
+          <a class="nav-link" href="#mod-6">06 · Workflow WhatsApp IA (5 Nós)</a>
+          <a class="nav-link" href="#mod-7">07 · Templates & Variáveis</a>
+        </nav>
+      </aside>
+
+      <div>
+        <section class="hero">
+          <span class="badge-prime" id="heroBadge">Churrascaria & Espetinhos</span>
+          <h1 id="heroTitle">RCS Prime Food · Guia Interativo Multi-Nicho</h1>
+          <p id="heroDesc">
+            Sistema único white-label: troque o segmento acima e veja como o painel, as categorias do cardápio, o Kanban e os códigos de pedido se adaptam automaticamente.
+          </p>
+          <div class="chips">
+            <span class="chip">7 Nichos Prontos</span>
+            <span class="chip" id="chipPrefix">Código #BV-4091</span>
+            <span class="chip">Anti-Ban 7 Camadas</span>
+            <span class="chip">Workflow IA 5 Nós</span>
+          </div>
+        </section>
+
+        <div class="modules" id="modulesList">
+          <article class="card module" id="mod-1" data-keywords="acesso login demonstracao nicho segmento multi-tenant">
+            <span class="module-tag">Módulo 01</span>
+            <h2>Acesso, Demonstração & Troca de Nicho</h2>
+            <p>
+              No <strong>RCS Prime Food</strong>, um único código-fonte atende múltiplos segmentos gastronômicos.
+              Você pode alternar o nicho no topo do painel, no Onboarding ou em <em>Configurações</em> — atualizando cor de destaque,
+              categorias (<span id="catList">Espetinhos, Combos, Porções, Acompanhamentos, Bebidas</span>) e loja demo (<code id="demoSlug">/#/loja/brasa-demo</code>).
+            </p>
+          </article>
+
+          <article class="card module" id="mod-2" data-keywords="kanban pedidos preparo entrega status">
+            <span class="module-tag">Módulo 02</span>
+            <h2>Pedidos em Tempo Real (Kanban)</h2>
+            <p>
+              Acompanhe cada pedido nas colunas <strong>Novos → <span id="kanbanCol">Na Brasa</span> → Em Entrega → Entregues</strong>.
+              Ao mover um cartão, o cliente pode receber automaticamente uma notificação no WhatsApp.
+            </p>
+          </article>
+
+          <article class="card module" id="mod-3" data-keywords="cardapio loja publica taxas bairro entrega extras">
+            <span class="module-tag">Módulo 03</span>
+            <h2>Cardápio Dinâmico & Página Pública</h2>
+            <p>
+              Configure produtos, cota de <strong id="extrasName">Acompanhamentos</strong> gratuitos + extras pagos, pedido mínimo e taxas por bairro.
+              O checkout valida tudo no servidor e gera o código no padrão <strong id="codeExample">#BV-4091</strong>.
+            </p>
+          </article>
+
+          <article class="card module" id="mod-4" data-keywords="telefone sanitizador brasil +55 whatsapp ddd">
+            <span class="module-tag">Módulo 04 · Teste ao Vivo</span>
+            <h2>Sanitização Automática de Telefones (+55)</h2>
+            <p>Teste abaixo como o sistema normaliza números brasileiros antes de enviar para a Evolution API:</p>
+            <div class="tester-row">
+              <input id="phoneInput" class="search-box" style="margin:0;flex:1;min-width:200px" value="(11) 99999-1234" />
+              <button type="button" id="phoneBtn" class="btn btn-primary">Sanitizar</button>
+            </div>
+            <div class="tester-result" id="phoneResult">Pronto para Evolution API: 5511999991234</div>
+          </article>
+
+          <article class="card module" id="mod-5" data-keywords="evolution api instancias anti-ban 7 camadas disparos calculadora cadencia spintax">
+            <span class="module-tag">Módulo 05 · Simulador Anti-Ban</span>
+            <h2>Evolution API (v2/v1) & Calculadora de Cadência Segura</h2>
+            <p>
+              Listagem somente leitura via <code>GET /instance/fetchInstances</code>. Os disparos contam com intervalo aleatório,
+              pausa por lote, limite por hora/dia, horário de silêncio, simulação de digitação, Spintax e deduplicação.
+            </p>
+            <div class="grid-2">
+              <div class="subcard">
+                <label style="font-size:12px;font-weight:700">Destinatários</label>
+                <input id="calcRecipients" type="number" class="search-box" style="margin:6px 0 10px" value="30" min="1" />
+                <label style="font-size:12px;font-weight:700">Lote / Pausa (45s)</label>
+                <input id="calcBatch" type="number" class="search-box" style="margin:6px 0 0" value="10" min="1" />
+              </div>
+              <div class="subcard">
+                <label style="font-size:12px;font-weight:700">Delay mín. / máx. (seg)</label>
+                <div style="display:flex;gap:8px;margin:6px 0 10px">
+                  <input id="calcMin" type="number" class="search-box" style="margin:0" value="8" min="1" />
+                  <input id="calcMax" type="number" class="search-box" style="margin:0" value="18" min="1" />
+                </div>
+                <div class="tester-result" id="calcResult" style="margin-top:4px">Cadência segura: ~7m 47s</div>
+              </div>
+            </div>
+            <div class="subcard" style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--ink-3)">Variação Spintax ao vivo</div>
+                <div id="spintaxOut" style="font-size:13px;font-weight:600;margin-top:2px">Tudo bem, Camila! Hoje temos combo especial com entrega rápida. Bora pedir?</div>
+              </div>
+              <button type="button" id="spintaxBtn" class="btn">Sortear texto</button>
+            </div>
+          </article>
+
+          <article class="card module" id="mod-6" data-keywords="workflow 5 nos openai ia atendimento webhook">
+            <span class="module-tag">Módulo 06</span>
+            <h2>Workflow WhatsApp IA (5 Nós) & Base de Conhecimento</h2>
+            <div class="grid-2">
+              <div class="subcard"><strong>1. Webhook Evolution</strong><br />Recebe mensagens e resolve <code>@lid</code>.</div>
+              <div class="subcard"><strong>2. Sync Cardápio</strong><br />Carrega itens, preços e taxas em tempo real.</div>
+              <div class="subcard"><strong>3. Agente OpenAI</strong><br />Responde com Base de Conhecimento (<code>gpt-4o-mini</code>).</div>
+              <div class="subcard"><strong>4. Pedido & Resposta</strong><br />Extrai <code>&lt;ORDER_JSON&gt;</code>, cria pedido e responde.</div>
+            </div>
+          </article>
+
+          <article class="card module" id="mod-7" data-keywords="templates variaveis copiar nome codigo total loja">
+            <span class="module-tag">Módulo 07</span>
+            <h2>Templates & Variáveis</h2>
+            <div class="mono" id="templateBox">{Olá|Oi}! Seu pedido {{codigo}} em {{loja}} no valor de {{total}} está em preparo.</div>
+            <div style="margin-top:10px">
+              <button type="button" id="copyTplBtn" class="btn">Copiar modelo</button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const NICHE_DATA = {
+        churrascaria: { name: 'Churrascaria & Espetinhos', accent: '#D94626', prefix: 'BV', slug: 'brasa-demo', kanban: 'Na Brasa', extras: 'Acompanhamentos', cats: 'Espetinhos, Combos, Porções, Acompanhamentos, Bebidas' },
+        assadeira: { name: 'Assadeira & Frango Assado', accent: '#D94E1F', prefix: 'BF', slug: 'assadeira-demo', kanban: 'No Forno / Brasa', extras: 'Acompanhamentos', cats: 'Frangos & Carnes, Combos Família, Guarnições, Acompanhamentos, Bebidas' },
+        salgaderia: { name: 'Salgaderia & Centos', accent: '#EE5230', prefix: 'SG', slug: 'salgados-demo', kanban: 'Fritando / Montando', extras: 'Molhos & Extras', cats: 'Salgados & Centos, Combos Festa, Assados & Porções, Molhos, Bebidas' },
+        pastelaria: { name: 'Pastelaria Artesanal', accent: '#D96B16', prefix: 'PF', slug: 'pastel-demo', kanban: 'Fritando Agora', extras: 'Adicionais', cats: 'Pastéis Salgados, Combos, Especiais & Doces, Adicionais, Bebidas & Caldos' },
+        sushi: { name: 'Sushi & Culinária Japonesa', accent: '#E13D32', prefix: 'KS', slug: 'sushi-demo', kanban: 'Na Bancada (Sushiman)', extras: 'Adicionais & Hashi', cats: 'Sushis & Temakis, Combinados, Hot Rolls & Entradas, Molhos & Hashi, Bebidas' },
+        hamburgueria: { name: 'Hamburgueria & Smash', accent: '#C84B1D', prefix: 'HB', slug: 'burger-demo', kanban: 'Na Chapa', extras: 'Adicionais & Molhos', cats: 'Burgers Artesanais, Combos c/ Fritas, Batatas & Porções, Adicionais & Molhos, Bebidas & Shakes' },
+        pizzaria: { name: 'Pizzaria & Forno a Lenha', accent: '#B93822', prefix: 'PZ', slug: 'pizza-demo', kanban: 'No Forno', extras: 'Bordas & Extras', cats: 'Pizzas Tradicionais, Combos & Promoções, Especiais & Doces, Bordas & Molhos, Bebidas' },
+        acaiteria: { name: 'Açaiteria & Sobremesas', accent: '#7C3AED', prefix: 'AC', slug: 'acai-demo', kanban: 'Montando Copo/Bowl', extras: 'Adicionais & Caldas', cats: 'Açaís & Bowls, Combos & Barcas, Taças & Fit, Adicionais & Caldas, Bebidas & Sucos' }
+      };
+
+      const select = document.getElementById('nicheSelect');
+      function applyNiche(id) {
+        const cfg = NICHE_DATA[id] || NICHE_DATA.churrascaria;
+        document.documentElement.style.setProperty('--accent', cfg.accent);
+        document.documentElement.style.setProperty('--accent-soft', cfg.accent + '1f');
+        document.getElementById('heroBadge').textContent = cfg.name;
+        document.getElementById('chipPrefix').textContent = 'Código #' + cfg.prefix + '-4091';
+        document.getElementById('codeExample').textContent = '#' + cfg.prefix + '-4091';
+        document.getElementById('catList').textContent = cfg.cats;
+        document.getElementById('demoSlug').textContent = '/loja/' + cfg.slug;
+        document.getElementById('kanbanCol').textContent = cfg.kanban;
+        document.getElementById('extrasName').textContent = cfg.extras;
+        try { localStorage.setItem('rcs_prime_niche', id); } catch {}
+      }
+
+      const params = new URLSearchParams(location.search);
+      const initial = params.get('nicho') || localStorage.getItem('rcs_prime_niche') || 'churrascaria';
+      if (NICHE_DATA[initial]) select.value = initial;
+      applyNiche(select.value);
+      select.addEventListener('change', (e) => applyNiche(e.target.value));
+
+      document.getElementById('themeBtn').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+
+      document.getElementById('topicFilter').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.module').forEach((el) => {
+          const text = (el.textContent + ' ' + (el.dataset.keywords || '')).toLowerCase();
+          el.style.display = !q || text.includes(q) ? '' : 'none';
+        });
+      });
+
+      function sanitizeBR(raw) {
+        let d = (raw || '').replace(/\D/g, '');
+        if (!d.startsWith('55') && (d.length === 10 || d.length === 11)) d = '55' + d;
+        return d;
+      }
+      document.getElementById('phoneBtn').addEventListener('click', () => {
+        const val = sanitizeBR(document.getElementById('phoneInput').value);
+        document.getElementById('phoneResult').textContent = val ? 'Pronto para Evolution API: ' + val : 'Digite um número válido com DDD.';
+      });
+
+      document.getElementById('copyTplBtn').addEventListener('click', async () => {
+        const txt = document.getElementById('templateBox').textContent;
+        await navigator.clipboard.writeText(txt).catch(() => {});
+        const btn = document.getElementById('copyTplBtn');
+        btn.textContent = 'Copiado!';
+        setTimeout(() => (btn.textContent = 'Copiar modelo'), 1800);
+      });
+
+      function updateCadence() {
+        const total = Math.max(1, Number(document.getElementById('calcRecipients').value) || 1);
+        const batch = Math.max(1, Number(document.getElementById('calcBatch').value) || 10);
+        const minD = Math.max(1, Number(document.getElementById('calcMin').value) || 8);
+        const maxD = Math.max(minD, Number(document.getElementById('calcMax').value) || 18);
+        const avgDelay = (minD + maxD) / 2;
+        const intervals = Math.max(0, total - 1);
+        const pauses = Math.floor(intervals / batch);
+        const secs = Math.round(intervals * avgDelay + pauses * 45);
+        const m = Math.floor(secs / 60);
+        const s = secs % 60;
+        document.getElementById('calcResult').textContent =
+          'Cadência segura: ~' + m + 'm ' + s + 's (' + intervals + ' intervalos + ' + pauses + ' pausas)';
+      }
+      ['calcRecipients', 'calcBatch', 'calcMin', 'calcMax'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', updateCadence);
+      });
+      updateCadence();
+
+      const SPINTAX_SAMPLES = [
+        'Olá, Camila! Hoje temos combo especial com entrega rápida. Bora pedir?',
+        'Tudo bem, Camila? Acabamos de abrir os pedidos com taxa reduzida no seu bairro!',
+        'Oi, Camila! Quer garantir seu pedido quentinho agora pelo nosso cardápio digital?'
+      ];
+      let spIdx = 0;
+      document.getElementById('spintaxBtn').addEventListener('click', () => {
+        spIdx = (spIdx + 1) % SPINTAX_SAMPLES.length;
+        document.getElementById('spintaxOut').textContent = SPINTAX_SAMPLES[spIdx];
+      });
+    </script>
+  </body>
+</html>

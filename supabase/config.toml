@@ -1,0 +1,25 @@
+project_id = "ttqsuzdbclwjsvwjqfsi"
+
+[functions.bv-workspace]
+verify_jwt = false
+
+[functions.bv-crm]
+verify_jwt = false
+
+[functions.bv-evolution]
+verify_jwt = false
+
+[functions.bv-send-message]
+verify_jwt = false
+
+[functions.bv-webhook-evolution]
+verify_jwt = false
+
+[functions.bv-public-store]
+verify_jwt = false
+
+[functions.bv-media-upload]
+verify_jwt = false
+
+[functions.bv-admin]
+verify_jwt = false

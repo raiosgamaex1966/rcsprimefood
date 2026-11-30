@@ -1,0 +1,6 @@
+{
+  "name": "BrasaViva",
+  "description": "CRM, cardápio público de pedidos, disparos WhatsApp via Evolution API com Anti-Ban e atendimento automatizado com IA para churrasquinho.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
