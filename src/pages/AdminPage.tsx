@@ -10,6 +10,9 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  Store,
+  Copy,
+  QrCode,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../components/Toast';
@@ -45,6 +48,15 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+
+  const copyDemoUrl = async (slug: string) => {
+    const fullUrl = `${window.location.origin}/loja/${slug}`;
+    await navigator.clipboard.writeText(fullUrl).catch(() => {});
+    setCopiedSlug(slug);
+    notify(`Link demo copiado: ${fullUrl}`, 'success');
+    setTimeout(() => setCopiedSlug(null), 1800);
+  };
 
   const loadTenants = async () => {
     setLoading(true);
@@ -157,6 +169,84 @@ export function AdminPage() {
         <div className="bv-card p-4">
           <p className="text-xs font-semibold text-[var(--bad)]">Suspensos</p>
           <p className="text-2xl font-bold font-mono-tabular text-[var(--ink)] mt-1">{stats.suspended}</p>
+        </div>
+      </div>
+
+      {/* Quick Demo Links per Niche */}
+      <div className="bv-card p-5 space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--line)]">
+          <div className="flex items-center gap-2">
+            <Store className="w-4 h-4 text-[var(--accent)]" />
+            <h2 className="text-sm font-bold text-[var(--ink)]">
+              Links das Lojas Demo por Nicho (para apresentação a clientes)
+            </h2>
+          </div>
+          <a
+            href="/guia.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-semibold text-[var(--accent-text)] hover:underline inline-flex items-center gap-1"
+          >
+            Guia Interativo <ExternalLink className="w-3 h-3" />
+          </a>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          {NICHE_LIST.map((item) => {
+            const demoPath = `/loja/${item.demoStore.slug}`;
+            return (
+              <div
+                key={item.id}
+                className="p-3 rounded-xl bg-[var(--card-2)] border border-[var(--line)] flex flex-col justify-between gap-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.accent }}
+                    />
+                    <span className="text-xs font-bold text-[var(--ink)] truncate">
+                      {item.shortName}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyDemoUrl(item.demoStore.slug)}
+                    title="Copiar link"
+                    className="text-[11px] font-semibold text-[var(--ink-3)] hover:text-[var(--ink)] inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedSlug === item.demoStore.slug ? (
+                      <Check className="w-3.5 h-3.5 text-[var(--good)]" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <a
+                    href={demoPath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono-tabular text-[var(--accent-text)] hover:underline inline-flex items-center gap-1 truncate"
+                  >
+                    {demoPath}
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                  <a
+                    href={`${demoPath}?mesa=05`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir simulação QR Code Mesa 05"
+                    className="px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)] inline-flex items-center gap-1 shrink-0"
+                  >
+                    <QrCode className="w-3 h-3" />
+                    Mesa
+                  </a>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
