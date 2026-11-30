@@ -3,6 +3,7 @@ import type {
   AiAgentConfig,
   Client,
   DashboardKpis,
+  DemoOverride,
   EvolutionConfig,
   EvolutionInstance,
   KnowledgeItem,
@@ -195,10 +196,15 @@ export function createApiClient(isDemo: boolean) {
     },
 
     // ── Super Admin (SaaS) ───────────────────────────────────────────────────
-    async getAdminTenants(): Promise<{ tenants: AdminTenant[]; is_super_admin: boolean }> {
+    async getAdminTenants(): Promise<{
+      tenants: AdminTenant[];
+      demo_overrides?: DemoOverride[];
+      is_super_admin: boolean;
+    }> {
       if (isDemo) {
         return {
           is_super_admin: true,
+          demo_overrides: [],
           tenants: [
             {
               id: demoState.workspace.id,
@@ -253,6 +259,37 @@ export function createApiClient(isDemo: boolean) {
         };
       }
       return callEdgeFunction('bv-admin', { method: 'PATCH', body: payload });
+    },
+
+    async saveDemoOverride(payload: DemoOverride): Promise<{ override: DemoOverride }> {
+      if (isDemo) {
+        return { override: payload };
+      }
+      return callEdgeFunction('bv-admin', { method: 'PUT', body: payload });
+    },
+
+    async uploadDemoImage(file: File, nicheId: string): Promise<{ url: string }> {
+      if (isDemo) {
+        return { url: URL.createObjectURL(file) };
+      }
+      const token = await getAccessToken();
+      if (!token) throw new Error('Sessão expirada. Faça login novamente.');
+      const form = new FormData();
+      form.append('file', file);
+      form.append('niche_id', nicheId);
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/bv-admin`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+        },
+        body: form,
+      });
+      const json = await res.json();
+      if (!res.ok || json.error) {
+        throw new Error(json.error || 'Erro ao enviar imagem.');
+      }
+      return json.data;
     },
 
     // ── Dashboard ────────────────────────────────────────────────────────────
@@ -946,6 +983,42 @@ export async function fetchPublicStore(slug: string): Promise<{
     const ws = isCurrentDemo ? demoState.workspace : buildDemoWorkspaceForNiche(matchedNiche.id);
     const prods = isCurrentDemo ? demoState.products : buildDemoProductsForNiche(matchedNiche.id);
     const { webhook_secret: _secret, ...publicStore } = ws;
+
+    try {
+      const res = await callEdgeFunction<{ override: DemoOverride | null }>('bv-public-store', {
+        method: 'GET',
+        query: { demo_niche: matchedNiche.id },
+        authRequired: false,
+      });
+      if (res.override) {
+        const ov = res.override;
+        if (ov.store_name) publicStore.name = ov.store_name;
+        if (ov.description) publicStore.description = ov.description;
+        if (ov.banner_url) publicStore.banner_url = ov.banner_url;
+        if (Array.isArray(ov.products) && ov.products.length > 0) {
+          return {
+            store: publicStore,
+            products: ov.products.map((p, idx) => ({
+              id: p.id || `ov-${idx + 1}`,
+              tenant_id: publicStore.id,
+              name: p.name,
+              category: p.category || 'espetinho',
+              description: p.description || '',
+              price: Number(p.price) || 0,
+              unit_label: p.unit_label || 'Unidade',
+              image_url: p.image_url || '',
+              is_available: true,
+              is_featured: Boolean(p.is_featured),
+              max_free_extras: Number(p.max_free_extras ?? 2),
+              sort_order: idx + 1,
+            })),
+          };
+        }
+      }
+    } catch {
+      // keep default demo data if offline or not yet overridden
+    }
+
     return {
       store: publicStore,
       products: prods.filter((p) => p.is_available),

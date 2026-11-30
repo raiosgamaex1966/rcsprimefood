@@ -48,6 +48,27 @@ export interface AdminTenant {
   clients_count: number;
 }
 
+export interface DemoProductOverride {
+  id: string;
+  name: string;
+  category: ProductCategory;
+  description: string;
+  price: number;
+  unit_label: string;
+  image_url: string;
+  is_featured?: boolean;
+  max_free_extras?: number;
+}
+
+export interface DemoOverride {
+  niche_id: string;
+  store_name: string;
+  description: string;
+  banner_url: string;
+  products: DemoProductOverride[];
+  updated_at?: string;
+}
+
 export type ProductCategory =
   | 'espetinho'
   | 'porcao'

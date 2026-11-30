@@ -21,6 +21,20 @@ Deno.serve(async (req: Request) => {
 
     // GET: Carrega loja pública + cardápio disponível (ZERO segredos)
     if (req.method === "GET") {
+      const demoNiche = (url.searchParams.get("demo_niche") ?? "").trim().toLowerCase();
+      if (demoNiche) {
+        if (demoNiche === "all") {
+          const { data: overrides } = await admin.from("bv_demo_overrides").select("*");
+          return publicJson(req, { overrides: overrides ?? [] }, null, 200);
+        }
+        const { data: override } = await admin
+          .from("bv_demo_overrides")
+          .select("*")
+          .eq("niche_id", demoNiche)
+          .maybeSingle();
+        return publicJson(req, { override: override ?? null }, null, 200);
+      }
+
       const slug = (url.searchParams.get("slug") ?? "").trim().toLowerCase();
       if (!slug) {
         return publicJson(req, null, "Slug da loja não informado.", 400);

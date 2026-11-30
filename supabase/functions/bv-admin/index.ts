@@ -70,9 +70,10 @@ Deno.serve(async (req: Request) => {
         return jsonResponse(req, null, "Erro ao listar clientes.", 500);
       }
 
-      const [ordersRes, clientsRes] = await Promise.all([
+      const [ordersRes, clientsRes, overridesRes] = await Promise.all([
         admin.from("bv_orders").select("tenant_id"),
         admin.from("bv_clients").select("tenant_id"),
+        admin.from("bv_demo_overrides").select("*"),
       ]);
 
       const orderCounts = new Map<string, number>();
@@ -91,7 +92,16 @@ Deno.serve(async (req: Request) => {
         clients_count: clientCounts.get(t.id) ?? 0,
       }));
 
-      return jsonResponse(req, { tenants: enriched, is_super_admin: true }, null, 200);
+      return jsonResponse(
+        req,
+        {
+          tenants: enriched,
+          demo_overrides: overridesRes.data ?? [],
+          is_super_admin: true,
+        },
+        null,
+        200,
+      );
     }
 
     if (req.method === "PATCH") {
@@ -143,6 +153,64 @@ Deno.serve(async (req: Request) => {
       }
 
       return jsonResponse(req, { tenant: updated }, null, 200);
+    }
+
+    if (req.method === "PUT") {
+      const body = await req.json().catch(() => ({}));
+      const nicheId = String(body.niche_id ?? "").trim();
+      if (!VALID_NICHES.has(nicheId)) {
+        return jsonResponse(req, null, "Nicho inválido.", 400);
+      }
+
+      const payload = {
+        niche_id: nicheId,
+        store_name: String(body.store_name ?? "").trim().slice(0, 100),
+        description: String(body.description ?? "").trim().slice(0, 500),
+        banner_url: String(body.banner_url ?? "").trim().slice(0, 500),
+        products: Array.isArray(body.products) ? body.products.slice(0, 40) : [],
+        updated_at: new Date().toISOString(),
+      };
+
+      const { data: saved, error } = await admin
+        .from("bv_demo_overrides")
+        .upsert(payload, { onConflict: "niche_id" })
+        .select("*")
+        .single();
+
+      if (error || !saved) {
+        return jsonResponse(req, null, "Erro ao salvar alterações do demo.", 500);
+      }
+
+      return jsonResponse(req, { override: saved }, null, 200);
+    }
+
+    if (req.method === "POST") {
+      const formData = await req.formData().catch(() => null);
+      if (!formData) {
+        return jsonResponse(req, null, "Envie um arquivo multipart/form-data.", 400);
+      }
+      const file = formData.get("file");
+      const nicheId = String(formData.get("niche_id") ?? "geral").trim();
+      if (!(file instanceof File)) {
+        return jsonResponse(req, null, "Arquivo de imagem obrigatório.", 400);
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        return jsonResponse(req, null, "Imagem deve ter no máximo 5MB.", 400);
+      }
+      const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+      const path = `demo/${nicheId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+
+      const { error: upErr } = await admin.storage
+        .from("bv-media")
+        .upload(path, bytes, { contentType: file.type || "image/jpeg", upsert: true });
+
+      if (upErr) {
+        return jsonResponse(req, null, "Erro ao enviar imagem para o Storage.", 500);
+      }
+
+      const { data: pub } = admin.storage.from("bv-media").getPublicUrl(path);
+      return jsonResponse(req, { url: pub.publicUrl }, null, 200);
     }
 
     return jsonResponse(req, null, "Método não suportado.", 405);
