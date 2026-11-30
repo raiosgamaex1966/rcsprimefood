@@ -53,7 +53,7 @@ const STATUS_META: Record<
 };
 
 export function AdminPage() {
-  const { api, isSuperAdmin, isDemo } = useAuth();
+  const { api, isSuperAdmin, isDemo, workspace, setWorkspaceLocal } = useAuth();
   const { notify } = useToast();
 
   const [tenants, setTenants] = useState<AdminTenant[]>([]);
@@ -213,6 +213,13 @@ export function AdminPage() {
         active_niche: next.includes(tenant.active_niche) ? tenant.active_niche : next[0],
       });
       setTenants((prev) => prev.map((t) => (t.id === tenant.id ? res.tenant : t)));
+      if (workspace && tenant.id === workspace.id) {
+        setWorkspaceLocal({
+          ...workspace,
+          allowed_niches: res.tenant.allowed_niches,
+          active_niche: res.tenant.active_niche,
+        });
+      }
       notify(`Nichos de "${tenant.name}" atualizados.`, 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Erro ao atualizar nichos.', 'error');
@@ -229,6 +236,12 @@ export function AdminPage() {
         subscription_status: status,
       });
       setTenants((prev) => prev.map((t) => (t.id === tenant.id ? res.tenant : t)));
+      if (workspace && tenant.id === workspace.id) {
+        setWorkspaceLocal({
+          ...workspace,
+          subscription_status: res.tenant.subscription_status,
+        });
+      }
       notify(`Status de "${tenant.name}" alterado para ${STATUS_META[status].label}.`, 'success');
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Erro ao alterar status.', 'error');
