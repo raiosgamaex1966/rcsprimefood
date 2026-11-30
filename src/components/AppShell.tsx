@@ -62,7 +62,7 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { workspace, isDemo, isSuperAdmin, userEmail, signOut, refreshWorkspace } = useAuth();
+  const { workspace, isDemo, isSuperAdmin, userEmail, signOut, refreshWorkspace, setWorkspaceLocal, api } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { niche, nicheId, allNiches, setNicheId } = useNiche();
   const location = useLocation();
@@ -204,7 +204,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (isDemo) {
       await refreshWorkspace();
     } else if (workspace) {
-      await refreshWorkspace().catch(() => {});
+      try {
+        const res = await api.updateWorkspace({ active_niche: nextId });
+        if (res.workspace) setWorkspaceLocal(res.workspace);
+      } catch {
+        // keep local selection if network fails
+      }
     }
   };
 
